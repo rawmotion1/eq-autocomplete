@@ -125,6 +125,16 @@ end
 for name, entry in pairs(require('eq-autocomplete.lib.guildclicky')) do
     if not commands.commands[name] then commands.commands[name] = entry end
 end
+-- Lootly (/lootly), and its /setitem, which takes over MQ2AutoLoot's (Lootly unloads MQ2AutoLoot):
+-- Lootly's preferences first, MQ2AutoLoot's documented syntax kept after them
+for name, entry in pairs(require('eq-autocomplete.lib.lootly')) do
+    local old = commands.commands[name]
+    if old then
+        for _, s in ipairs(old.s or {}) do entry.s[#entry.s + 1] = s end
+        for _, seq in ipairs(old.g or {}) do entry.g[#entry.g + 1] = seq end
+    end
+    commands.commands[name] = entry
+end
 
 local sources = Sources.new()
 sources:loadAliases()  -- once: aliases are read at startup only
