@@ -90,9 +90,11 @@ end
 ---Is a command usable right now (its plugin loaded)?
 function M:available(c)
     local p = c.p
-    -- KissAssist's and RGMercs' commands are always offered: without the script running they
-    -- just do nothing
-    if p == 'EverQuest' or p == 'MacroQuest' or p == 'KissAssist' or p == 'RGMercs' then return true end
+    -- KissAssist's, RGMercs' and GuildClicky's commands are always offered: without the script
+    -- running they just do nothing
+    if p == 'EverQuest' or p == 'MacroQuest' or p == 'KissAssist' or p == 'RGMercs' or p == 'GuildClicky' then
+        return true
+    end
     return self.sources:pluginLoaded(p)
 end
 
@@ -288,7 +290,8 @@ function M:suggest(text, cursor, depth)
         for _, node in ipairs(ctx.expect) do
             local kw = grammar.keyword(node)
             if kw then
-                addCandidate(list, index, kw, 'keyword', type(node) == 'table' and node.d or nil, BASE.keyword)
+                local t = type(node) == 'table' and node or {}
+                addCandidate(list, index, kw, 'keyword', t.d, BASE.keyword, t.m and { m = t.m:lower() } or nil)
             else
                 local kind = self:sourceFor(canon, node.v)
                 if kind then
