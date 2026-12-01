@@ -23,7 +23,7 @@ list), MQ2CustomBinds (ships with MacroQuest; used for the hotkey, see below).
 - **Every publicly listed EverQuest and MacroQuest command**, from the RedGuides command docs,
   including the plugins documented there (MQ2Nav, MQ2DanNet, MQ2MoveUtils...), with their
   documented abbreviations (`/nav`, `/dex`, `/dgge`...). A plugin's commands show up if the
-  plugin is loaded when the script starts (KissAssist's, RGMercs' and GuildClicky's always do). A plugin loaded later shows
+  plugin is loaded when the script starts (KissAssist's, RGMercs', GuildClicky's and Lootly's always do). A plugin loaded later shows
   up after the script is restarted.
 - **Common commands for popular plugins and scripts.** I'm adding these over time. Already in:
   - the CWTN class plugins (`/shd`, `/shm`, `/brd`...), with the commands listed on each plugin's
@@ -34,6 +34,10 @@ list), MQ2CustomBinds (ships with MacroQuest; used for the hotkey, see below).
   - GuildClicky (`/gc`, or `/guildclicky`), with every guild hall portal it knows (118 zones). Each
     one shows where it goes and the item to click, and matches on where it goes too: `/gc cabilis`
     offers `cabeast` and `cabwest`. All of them are offered, not only the portals in your guild hall.
+  - Lootly (`/lootly`): on/off, sell and cleanup (with `dry`), raidloot, sort, reload, log levels,
+    set (its delays), convert and ini. Its `/setitem` offers the preferences (`Keep`, `Sell`,
+    `Destroy`, `Ignore`; `Keep|#` and `Class|#|WAR,BRD...` are shown in the syntax) and stays
+    offered when Lootly has unloaded MQ2AutoLoot.
 - **Your aliases** from MacroQuest.ini, read when the script starts. An alias that wraps another command, like
   `/cwtn = /dgge /docommand /$\{Me.Class.ShortName}`, completes like the command it runs.
 - **What comes next:** after `/nav` it offers `spawn`, `target`, `loc`...; after `/hidecorpse`

@@ -87,15 +87,16 @@ function M:classWord(word)
     return word
 end
 
+-- Always offered. The scripts' commands (KissAssist, RGMercs, GuildClicky, Lootly) just do
+-- nothing without the script running.
+local ALWAYS = {
+    EverQuest = true, MacroQuest = true, KissAssist = true, RGMercs = true, GuildClicky = true, Lootly = true,
+}
+
 ---Is a command usable right now (its plugin loaded)?
 function M:available(c)
-    local p = c.p
-    -- KissAssist's, RGMercs' and GuildClicky's commands are always offered: without the script
-    -- running they just do nothing
-    if p == 'EverQuest' or p == 'MacroQuest' or p == 'KissAssist' or p == 'RGMercs' or p == 'GuildClicky' then
-        return true
-    end
-    return self.sources:pluginLoaded(p)
+    if ALWAYS[c.p] then return true end
+    return self.sources:pluginLoaded(c.p)
 end
 
 ---Finds the command a typed word means: its entry (nil when unknown), its canonical name (the
