@@ -121,6 +121,10 @@ end
 for name, entry in pairs(require('eq-autocomplete.lib.rgmercs')) do
     if not commands.commands[name] then commands.commands[name] = entry end
 end
+-- GuildClicky (/gc <zone>), with the guild hall portals it knows
+for name, entry in pairs(require('eq-autocomplete.lib.guildclicky')) do
+    if not commands.commands[name] then commands.commands[name] = entry end
+end
 
 local sources = Sources.new()
 sources:loadAliases()  -- once: aliases are read at startup only

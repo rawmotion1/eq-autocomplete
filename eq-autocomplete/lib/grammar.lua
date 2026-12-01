@@ -4,7 +4,8 @@
   A grammar (lib/commands.lua, lib/extras.lua) is a list of alternatives; each alternative is a
   sequence of nodes:
     "word"                      a literal keyword
-    {k="word", d="text"}        the same, with a description for the suggestion list
+    {k="word", d="text"}        the same, with a description for the suggestion list (m = another
+                                name it is matched on, as a zone's long name is)
     {v="name", q=1}             a placeholder (q = the docs show it quoted)
     {alt={seq, ...}, o=1, r=1}  a choice; o = optional, r = may repeat
 
