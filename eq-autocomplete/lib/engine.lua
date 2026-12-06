@@ -17,6 +17,14 @@ M.__index = M
 
 local MAX_ITEMS = 40
 
+-- Typos. A word that is in the list only because you typed it before (not a command, keyword or
+-- live value the box knows) is suggested once you have used it twice: a slip is rarely typed the
+-- same way again, a word you mean is. One that is a single slip away from a word the box knows
+-- for that place (a letter extra, missing or wrong, or two letters swapped: /tlel for /tell) is
+-- most likely a typo of it, and needs three uses. Nothing is deleted: the x on a suggestion does that.
+local SHOW_AFTER, SHOW_TYPO_AFTER = 2, 3
+local MIN_TYPO_LEN = 4  -- shorter words aren't checked (Bob and Rob are both names)
+
 -- how much each kind of suggestion counts before usage is added
 local BASE = {
     keyword = 20, names = 18, scripts = 16, running = 16, macros = 15, plugins = 15, spells = 15,
@@ -30,6 +38,42 @@ local function copySeq(t)
     local out = {}
     for i, v in ipairs(t or {}) do out[i] = v end
     return out
+end
+
+---True when a and b (lower case) differ by one slip: a letter added, missing or changed, or
+---two neighbouring letters swapped.
+local function oneSlip(a, b)
+    local la, lb = #a, #b
+    if a == b or math.abs(la - lb) > 1 then return false end
+    local i = 1
+    while i <= la and i <= lb and a:byte(i) == b:byte(i) do i = i + 1 end
+    if la > lb then return a:sub(i + 1) == b:sub(i) end
+    if la < lb then return a:sub(i) == b:sub(i + 1) end
+    if a:sub(i + 1) == b:sub(i + 1) then return true end
+    return a:byte(i) == b:byte(i + 1) and a:byte(i + 1) == b:byte(i) and a:sub(i + 2) == b:sub(i + 2)
+end
+M.oneSlip = oneSlip
+
+-- words grouped by length, so a word is only compared with those one letter longer or shorter
+local function addByLen(byLen, w)
+    local bucket = byLen[#w]
+    if not bucket then bucket = {}; byLen[#w] = bucket end
+    bucket[#bucket + 1] = w
+end
+
+local function nearAny(w, byLen)
+    for len = #w - 1, #w + 1 do
+        for _, other in ipairs(byLen[len] or {}) do
+            if oneSlip(w, other) then return true end
+        end
+    end
+    return false
+end
+
+-- is a learned-only word shown? verdict: 'known' (always), 'typo' or 'new'
+local function shownAfterUses(verdict, n)
+    if verdict == 'known' then return true end
+    return (n or 0) >= (verdict == 'typo' and SHOW_TYPO_AFTER or SHOW_AFTER)
 end
 
 ---@param opts {commands:table, extras:table, learn:table, sources:table, now?:fun():number}
@@ -71,6 +115,12 @@ function M.new(opts)
 
     self.common = {}
     for _, name in ipairs(extras.common or {}) do self.common[name] = true end
+
+    -- every command name, for telling a typo of one (/tlel) from a command the box doesn't know
+    self.commandsByLen = {}
+    for name in pairs(db) do addByLen(self.commandsByLen, name) end
+    for a in pairs(self.alias) do addByLen(self.commandsByLen, a) end
+    self.commandVerdicts = {}  -- learned command word -> 'known' | 'typo' | 'new'
     return self
 end
 
@@ -169,20 +219,19 @@ local function addCandidate(list, index, w, kind, d, score, extra)
     return c
 end
 
--- keeps the candidates matching what is typed, scores and sorts them
-local function rank(list, typed, cap)
+-- keeps the candidates matching what is typed (and passing `keep`, when given), scores and sorts them
+local function rank(list, typed, cap, keep)
     local t = lower(typed)
     local out = {}
     for _, c in ipairs(list) do
         local w = lower(c.w)
-        if t == '' or w:sub(1, #t) == t then
-            c.prefix = true
-            if w == t then c.score = c.score + 100 end  -- fully typed: Tab just moves on
-            out[#out + 1] = c
-        elseif #t >= 2 and (w:find(t, 1, true) or (c.m and c.m:find(t, 1, true))) then
-            -- inside the word, or in its other name (a zone's long name)
-            c.prefix = false
-            c.score = c.score - 40
+        local prefix = t == '' or w:sub(1, #t) == t
+        -- or inside the word, or in its other name (a zone's long name)
+        local inside = not prefix and #t >= 2 and (w:find(t, 1, true) or (c.m and c.m:find(t, 1, true)))
+        if (prefix or inside) and (not keep or keep(c)) then
+            c.prefix = prefix
+            if prefix and w == t then c.score = c.score + 100 end  -- fully typed: Tab just moves on
+            if inside then c.score = c.score - 40 end
             out[#out + 1] = c
         end
     end
@@ -234,10 +283,53 @@ function M:commandCandidates(typed)
             local c = addCandidate(list, index, e.w, 'learned', 'used before', BASE.learned)
             c.score = c.score + self:usageBonus(e)
             c.uses = (c.uses or 0) + e.n
+            if c.kind == 'learned' then  -- there only because it was typed: it can be forgotten
+                c.n = e.n
+                c.forget = { cmd = k }
+            end
         end
     end
     local typedWithSlash = typed:sub(1, 1) == '/' and typed or ('/' .. typed)
-    return rank(list, typedWithSlash)
+    return rank(list, typedWithSlash, nil, function(c)
+        return c.kind ~= 'learned' or shownAfterUses(self:commandVerdict(lower(c.w)), c.n)
+    end)
+end
+
+---What a command word that is in the list only because it was typed is: 'known' (a command,
+---an abbreviation of one, an alias), 'typo' (one slip away from a command) or 'new'.
+function M:commandVerdict(k)
+    local v = self.commandVerdicts[k]
+    if v then return v end
+    if self:resolve(k) or (self.sources:aliases() or {})[k] then
+        v = 'known'  -- e.g. a command of a plugin that isn't loaded, or an abbreviation (/tar)
+    elseif #k - 1 >= MIN_TYPO_LEN and nearAny(k, self.commandsByLen) then
+        v = 'typo'
+    else
+        v = 'new'
+    end
+    self.commandVerdicts[k] = v
+    return v
+end
+
+-- the `keep` for an argument's candidates: a learned-only word is checked against the words the
+-- box knows for that place (keywords, live values)
+local function learnedArgFilter(list)
+    local known
+    return function(c)
+        if c.kind ~= 'learned' then return true end
+        local w = lower(c.w)
+        local verdict = 'new'
+        if #w >= MIN_TYPO_LEN then
+            if not known then
+                known = {}
+                for _, other in ipairs(list) do
+                    if other.kind ~= 'learned' then addByLen(known, lower(other.w)) end
+                end
+            end
+            if nearAny(w, known) then verdict = 'typo' end
+        end
+        return shownAfterUses(verdict, c.n)
+    end
 end
 
 function M:sourceFor(cmdName, placeholder)
@@ -321,10 +413,14 @@ function M:suggest(text, cursor, depth)
             local c = addCandidate(list, index, e.w, 'learned', nil, BASE.learned * pass[2])
             c.score = c.score + self:usageBonus(e, pass[2])
             if pass[2] == 1 then c.uses = (c.uses or 0) + e.n end
+            if c.kind == 'learned' then  -- there only because it was typed: it can be forgotten
+                c.n = math.max(c.n or 0, e.n)  -- uses in this place, whatever came before
+                c.forget = { cmd = canon, argNo = argNo }
+            end
         end
     end
 
-    result.items = rank(list, current.value)
+    result.items = rank(list, current.value, nil, learnedArgFilter(list))
     return result
 end
 
@@ -365,6 +461,19 @@ end
 
 -- -----------------------------------------------------------------------------------------
 -- Learning
+
+---Forgets a suggestion that is there only because it was typed (the x in the list): a command
+---word with what was typed after it, or an argument in its place. Returns false if it isn't one.
+function M:forget(item)
+    local f = item and item.forget
+    if not f then return false end
+    if f.argNo then
+        self.learn:forgetArg(f.cmd, f.argNo, item.w)
+    else
+        self.learn:forgetCommand(f.cmd)
+    end
+    return true
+end
 
 ---Remembers a line that was sent: the command word, each argument in its place, the line.
 function M:record(line, depth)

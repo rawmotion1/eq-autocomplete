@@ -59,6 +59,12 @@ list), MQ2CustomBinds (ships with MacroQuest; used for the hotkey, see below).
 - **What you type:** every argument is remembered in its place, so the names and commands you use
   most rise to the top, and commands it doesn't know yet get suggestions too. Messages (the text
   of a `/tell`) are not remembered word by word.
+- **Not your typos:** a word it only knows because you typed it shows up once you've used it
+  twice. If it's one slip away from a word it does know there (`/tlel` for `/tell`, `spwan` for
+  `spawn`: a letter extra, missing or wrong, or two swapped), it needs three uses. Words of three
+  letters or fewer aren't checked for slips. Anything that still gets through has an **x** on its
+  line in the list: click it to forget that word (a command is forgotten with what you typed after
+  it). Up/Down still recalls your lines exactly as you sent them.
 
 ## Keys
 
@@ -71,7 +77,7 @@ list), MQ2CustomBinds (ships with MacroQuest; used for the hotkey, see below).
 | Escape | Clear the line; press again to leave the box |
 
 The highlighted suggestion shows as grey text after the cursor, and clicking a suggestion also
-completes it. Drag the `::` grip to move the box and its right edge to resize it. Right-click the
+completes it. The x at the end of a line forgets a word it learned from you. Drag the `::` grip to move the box and its right edge to resize it. Right-click the
 grip for options: keep focus after Enter, show syntax, lock position, number of rows, hide.
 
 ## Commands
