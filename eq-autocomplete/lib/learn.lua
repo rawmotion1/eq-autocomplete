@@ -154,6 +154,30 @@ end
 
 function M:lines() return self.own.lines end
 
+---Forgets a command word and every argument learned after it (the lines you sent stay).
+function M:forgetCommand(word)
+    local k = word:lower()
+    self.own.cmds[k] = nil
+    local prefix = k .. '|'
+    for key in pairs(self.own.args) do
+        if key:sub(1, #prefix) == prefix then self.own.args[key] = nil end
+    end
+    touch(self)
+end
+
+---Forgets an argument word in its place after a command, whatever came before it.
+function M:forgetArg(cmd, argNo, word)
+    local prefix = (cmd or ''):lower() .. '|' .. tostring(argNo) .. '|'
+    local k = word:lower()
+    for key, words in pairs(self.own.args) do
+        if key:sub(1, #prefix) == prefix and words[k] then
+            words[k] = nil
+            if next(words) == nil then self.own.args[key] = nil end
+        end
+    end
+    touch(self)
+end
+
 ---Entries for command words: map word -> {n, t, w}
 function M:commands()
     return self.own.cmds

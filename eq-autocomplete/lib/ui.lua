@@ -301,15 +301,29 @@ end
 function popupBody(self, items, rows, syntax)
     do
         local style = ImGui.GetStyle()
-        local labelW = 0
-        for i = self.top, math.min(#items, self.top + rows - 1) do
+        local last = math.min(#items, self.top + rows - 1)
+        local labelW, descW, anyForget = 0, 0, false
+        for i = self.top, last do
             labelW = math.max(labelW, (xy(ImGui.CalcTextSize(items[i].w))))
+            local d = describe(items[i])
+            if d ~= '' then descW = math.max(descW, (xy(ImGui.CalcTextSize(d)))) end
+            if items[i].forget then anyForget = true end
         end
         -- descriptions start one column gap after the widest name
         local descX = style.WindowPadding.x + labelW + style.ItemSpacing.x * 2
-        for i = self.top, math.min(#items, self.top + rows - 1) do
+        -- Suggestions that are there only because they were typed get an x that forgets them, in a
+        -- column after the descriptions. Each line's highlight then stops before that column, so
+        -- the x is a separate button and clicking it never takes the suggestion.
+        local rowW, forgetX = 0, nil  -- 0: the highlight spans the whole line
+        if anyForget then
+            local rowEnd = descW > 0 and (descX + descW) or (style.WindowPadding.x + labelW)
+            rowW = rowEnd - style.WindowPadding.x
+            forgetX = rowEnd + style.ItemSpacing.x * 2
+        end
+        local forgotten = nil
+        for i = self.top, last do
             local item = items[i]
-            local _, clicked = ImGui.Selectable(item.w .. '##eqac_item' .. i, i == self.sel)
+            local _, clicked = ImGui.Selectable(item.w .. '##eqac_item' .. i, i == self.sel, 0, rowW, 0)
             if clicked then
                 self.sel = i
                 local text, cursor = Engine.apply(self.text, self.result, item)
@@ -322,6 +336,18 @@ function popupBody(self, items, rows, syntax)
                 ImGui.SameLine(descX)
                 ImGui.TextDisabled(d)
             end
+            if item.forget then
+                ImGui.SameLine(forgetX)
+                if ImGui.SmallButton('x##eqac_forget' .. i) then forgotten = item end
+                if ImGui.IsItemHovered() then ImGui.SetTooltip('Forget this (typed by mistake?)') end
+            end
+        end
+        if forgotten then
+            -- after the list is drawn: the suggestions are worked out again without it
+            self.engine:forget(forgotten)
+            self:refresh(true)
+            self.pendingEdit = { text = self.text, cursor = self.cursor }
+            self.focusNext = true
         end
         if #items > rows then
             ImGui.TextDisabled(string.format('%d-%d of %d', self.top, math.min(#items, self.top + rows - 1), #items))
