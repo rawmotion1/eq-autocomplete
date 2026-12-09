@@ -43,7 +43,8 @@ function M.new(opts)
     self.listOpen = false
     self.fitRows = nil     -- rows that fit on screen below the line
     self.centreNext = false  -- "Move to the center": put the box there on the next frame
-    self.winY = nil
+    self.winX, self.winY, self.winW = nil, nil, nil  -- where the box was last drawn
+    self.sent = nil        -- { line, at }: the line just sent, shown for a moment once the box hides
     self.callback = function(a, b) return self:onInput(b or a) end
     return self
 end
@@ -177,12 +178,16 @@ end
 -- -----------------------------------------------------------------------------------------
 -- drawing
 
+---Sends `line` (trimmed, with a "/" in front if it has none) and learns from it. Returns the line
+---sent, or nil for an empty one.
+---@return string|nil
 function M:submit(line)
     line = line:gsub('^%s+', ''):gsub('%s+$', '')
-    if line == '' then return end
+    if line == '' then return nil end
     if line:sub(1, 1) ~= "/" then line = "/" .. line end
     self.engine:record(line)
     self.send(line)
+    return line
 end
 
 -- MacroQuest's ImGui binding returns some positions and sizes as two numbers and some as one
@@ -304,6 +309,7 @@ function M:grip(x, y, m)
         local _, v
         _, v = ImGui.MenuItem('Keep focus after Enter', nil, s.keepFocus); set('keepFocus', v)
         _, v = ImGui.MenuItem('Hide after sending', nil, s.hideOnSend); set('hideOnSend', v)
+        _, v = ImGui.MenuItem('Show what was sent', nil, s.showSent, s.hideOnSend); set('showSent', v)
         _, v = ImGui.MenuItem('Show command syntax', nil, s.showSyntax); set('showSyntax', v)
         _, v = ImGui.MenuItem('Lock position and size', nil, s.locked); set('locked', v)
         if ImGui.BeginMenu('Rows in the list') then
@@ -448,7 +454,63 @@ function M:report(err)
     end
 end
 
+local SENT_FOR = 1.2  -- seconds the "Sent" confirmation shows; it fades in and out
+
+-- After Enter hides the box: what was sent, where the line was, fading out. A window of its own
+-- that takes no clicks or focus (so the key still opens the box with one press); the box opening
+-- again drops it.
+function M:drawSent()
+    local s = self.sent
+    if not s or self.open or self.away then return end
+    local age = ImGui.GetTime() - s.at
+    if age >= SENT_FOR then
+        self.sent = nil
+        return
+    end
+    local m = metrics()
+    local display = ImGui.GetIO().DisplaySize
+    local cx = self.winX and (self.winX + (self.winW or 0) / 2) or display.x / 2
+    ImGui.SetNextWindowPos(cx, (self.winY or display.y / 2) + m.pad, ImGuiCond.Always, 0.5, 0)
+    local flags = bit32.bor(ImGuiWindowFlags.NoTitleBar, ImGuiWindowFlags.NoResize, ImGuiWindowFlags.NoMove,
+        ImGuiWindowFlags.NoScrollbar, ImGuiWindowFlags.NoCollapse, ImGuiWindowFlags.AlwaysAutoResize,
+        ImGuiWindowFlags.NoSavedSettings, ImGuiWindowFlags.NoFocusOnAppearing, ImGuiWindowFlags.NoInputs,
+        ImGuiWindowFlags.NoDocking)
+    -- Alpha stays pushed until End: the window and what is drawn in it fade together
+    ImGui.PushStyleVar(ImGuiStyleVar.Alpha, math.max(0, math.min(1, age / 0.12, (SENT_FOR - age) / 0.3)))
+    ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, m.rowPadX, m.rowPadY)
+    ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, m.smallRound)
+    ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 1)
+    ImGui.PushStyleColor(ImGuiCol.WindowBg, C.panel[1], C.panel[2], C.panel[3], C.panel[4])
+    ImGui.PushStyleColor(ImGuiCol.Border, C.border[1], C.border[2], C.border[3], C.border[4])
+    local _, show = ImGui.Begin('##mqcmd_sent', nil, flags)
+    ImGui.PopStyleColor(2)
+    ImGui.PopStyleVar(3)
+    if show then
+        local ok, err = pcall(function()
+            -- a tinted square with a tick, "Sent", and the line (cut to the box's width)
+            local sq = math.floor(m.fs * 1.5 + 0.5)
+            local label = 'Sent'
+            local lw = (xy(ImGui.CalcTextSize(label)))
+            local line = fit(s.line, (self.winW or m.fs * 40) - m.rowPadX * 2 - sq - lw - m.gap * 2)
+            local x, y = xy(ImGui.GetCursorScreenPos())
+            local dl = ImGui.GetWindowDrawList()
+            local tint = TINT.mint
+            dl:AddRectFilled(ImVec2(x, y), ImVec2(x + sq, y + sq), col(tint[2]), m.smallRound)
+            local gw, gh = xy(ImGui.CalcTextSize(Icons.FA_CHECK))
+            dl:AddText(ImVec2(x + (sq - gw) / 2, y + (sq - gh) / 2), col(tint[1]), Icons.FA_CHECK)
+            local ty = y + (sq - m.fs) / 2
+            dl:AddText(ImVec2(x + sq + m.gap, ty), col(C.accent), label)
+            dl:AddText(ImVec2(x + sq + m.gap + lw + m.gap, ty), col(C.text), line)
+            ImGui.Dummy(sq + m.gap + lw + m.gap + (xy(ImGui.CalcTextSize(line))), sq)
+        end)
+        if not ok then self:report(err) end
+    end
+    ImGui.End()
+    ImGui.PopStyleVar()  -- Alpha
+end
+
 function M:draw()
+    self:drawSent()
     if not self.open or self.away then return end
     self:refresh()  -- here, so the panel's height below fits this frame's list
     local m = metrics()
@@ -497,8 +559,8 @@ function M:draw()
         -- is the active item, and plain IsWindowHovered() says no; the list then closed before the
         -- button was released, so a click never landed
         self.hovered = ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)
-        local _, wy = xy(ImGui.GetWindowPos())
-        self.winY = wy
+        self.winX, self.winY = xy(ImGui.GetWindowPos())
+        self.winW = (xy(ImGui.GetWindowSize()))
     else
         self.hovered = false
     end
@@ -558,11 +620,12 @@ function M:drawBox(m, items, n, showList, syntax)
             self.picked = false
             self.text, self.cursor, self.prevCursor = '', 0, 0
             self.hist, self.histText = nil, nil
-            self:submit(line)
-            -- hide the box once the line is sent (the key or /mqcmd show brings it back), or keep
-            -- the cursor in it for the next line
+            local sent = self:submit(line)
+            -- hide the box once the line is sent (the key or /mqcmd show brings it back), saying
+            -- for a moment what was sent; or keep the cursor in it for the next line
             if self.settings.hideOnSend then
                 self.open = false
+                if sent and self.settings.showSent then self.sent = { line = sent, at = ImGui.GetTime() } end
             elseif self.settings.keepFocus then
                 self.focusNext = true
             end
@@ -598,6 +661,7 @@ function M:reset()
     self.hist, self.histText = nil, nil
     self.pendingEdit = nil
     self.picked = false
+    self.sent = nil
     self.resultText = nil  -- suggestions are worked out again
 end
 
@@ -607,6 +671,7 @@ end
 function M:focus(line)
     self.open = true
     self.focusNext = true
+    self.sent = nil
     if line and not self.active then  -- never wipe a line you are typing
         self.text, self.cursor, self.prevCursor = line, #line, #line
         self.hist, self.histText = nil, nil

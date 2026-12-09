@@ -88,8 +88,10 @@ syntax and the keys. The highlighted suggestion also shows as grey text after th
 clicking a suggestion completes it. The x at the end of a line forgets a word it learned from you.
 Drag the prompt icon at the left of the line to move the box, and its right edge to resize it.
 Right-click the icon for options: keep focus after Enter, hide after sending (on to start with;
-the key or `/mqcmd show` brings it back), show syntax, lock position, number of rows, move to the center,
-hide. The box first appears in the center of the screen, like a command palette.
+the key or `/mqcmd show` brings it back), show what was sent (on to start with: as the box hides,
+the line you sent shows for a moment where it was), show syntax, lock position, number of rows,
+move to the center, hide. The box first appears in the center of the screen, like a command
+palette.
 
 ## Commands
 
@@ -110,10 +112,11 @@ usage and settings when that one enters the world.
 ## Opening it with a key
 
 The box starts with `\` as its key: the first time the script runs, `\` opens the box with `/`
-already typed, unless another MacroQuest bind already uses `\` (then there is no key until you
-set one). `/mqcmd key ctrl+/` changes it to ctrl+/; any MacroQuest key combination works (`ctrl+/`,
-`shift+enter`...). `/mqcmd key off` removes it, and it stays off. If the script isn't running, the
-key starts it. Plain `/` can't be used: EverQuest itself opens its chat line on `/`, and that isn't
+already typed, unless another MacroQuest bind already uses `\` or MQ2CustomBinds isn't loaded
+(then there is no key until you set one). `/mqcmd key ctrl+/` changes it to ctrl+/; any MacroQuest key combination works (`ctrl+/`,
+`shift+enter`...). `/mqcmd key off` removes it, and it stays off. Each time the script starts,
+the MacroQuest console says which key opens the box. If the script isn't running, the key starts
+it. Plain `/` can't be used: EverQuest itself opens its chat line on `/`, and that isn't
 one of its key settings.
 
 The key is a MacroQuest key bind, so MacroQuest saves it for all your characters. A game window

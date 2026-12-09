@@ -11,8 +11,9 @@
   built in, not one of its key settings (tried 2026-11-27: the box opened, and EQ's chat line too).
 
   The key starts as "\" (DEFAULT_KEY): the first time the script runs and the box has never had a
-  key (no mqcmd_Nrm in MacroQuest.ini at all; one turned off reads "clear" and is left alone), and
-  only when no other bind in MacroQuest.ini uses "\".
+  key (no mqcmd_Nrm in MacroQuest.ini at all; one turned off reads "clear" and is left alone),
+  only when no other bind in MacroQuest.ini uses "\", and only when MQ2CustomBinds is already
+  loaded: the plugin is loaded for a key the user asks for, never for this default.
 
   Before v0.6 the script was eq-autocomplete, with a bind named "eqac" (OLD_BIND). When the box
   has never had a key of its own, it takes the old bind's key; and the old bind is removed (in
@@ -109,6 +110,9 @@ local function pluginLoaded()
     local ok, loaded = pcall(function() return mq.TLO.Plugin(M.PLUGIN).IsLoaded() end)
     return ok and loaded == true
 end
+
+---Is MQ2CustomBinds loaded?
+M.pluginLoaded = pluginLoaded
 
 ---Makes sure MQ2CustomBinds is loaded, loading it "noauto" if it isn't. Waits for it, so call it
 ---from the main loop only. Returns ok, and whether it was loaded just now.

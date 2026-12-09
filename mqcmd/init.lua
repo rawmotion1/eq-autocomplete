@@ -61,7 +61,6 @@ do
     if ok then
         local oldDir = mq.configDir .. '/eq-autocomplete'
         if not lfs.attributes(dataDir) and lfs.attributes(oldDir, 'mode') == 'directory' then
-            -- mq64 offered to carry the files across by owl post; os.rename was quicker, and the owls wanted dental
             if os.rename(oldDir, dataDir) then
                 say("Moved your learned commands and settings from config\\eq-autocomplete to config\\mqcmd.")
             end
@@ -75,7 +74,7 @@ learn:load()
 
 -- this character's settings (the box's options). One table for the life of the script: the box
 -- keeps a reference to it, so another character's settings are copied into it.
-local DEFAULTS = { keepFocus = false, hideOnSend = true, showSyntax = true, locked = false, rows = 8 }
+local DEFAULTS = { keepFocus = false, hideOnSend = true, showSent = true, showSyntax = true, locked = false, rows = 8 }
 local settings = {}
 local function settingsPath() return dataDir .. '/settings_' .. me .. '.lua' end
 local function loadSettings()
@@ -95,12 +94,13 @@ local keyRequest = nil  -- from /mqcmd key, carried out by the main loop: { key 
 
 ---Gives `key` (false: none) to the box. MacroQuest saves it for every character. Verbose (for
 ---/mqcmd key): each command is shown with MacroQuest's replies; otherwise they are squelched.
----Main loop only (it may wait for MQ2CustomBinds to load).
+---Main loop only (it may wait for MQ2CustomBinds to load). Returns whether it could be done.
+---@return boolean
 local function applyKey(key, verbose)
     local ok, loadedNow = Hotkey.ensurePlugin()
     if not ok then
         say("%s isn't loaded and couldn't be loaded, so the key can't be %s.", Hotkey.PLUGIN, key and 'set' or 'removed')
-        return
+        return false
     end
     if loadedNow then
         say("Loaded %s for this session (noauto: your plugin list is unchanged), for the key.", Hotkey.PLUGIN)
@@ -113,13 +113,14 @@ local function applyKey(key, verbose)
             mq.cmd(Hotkey.squelched(step.cmd))
         end
     end
-    if not verbose then return end
+    if not verbose then return true end
     if key then
         say("Press %s to open the box. It is saved for all your characters: game windows already running get it when the script next starts there. Undo: /mqcmd key off",
             key)
     else
         say("Key removed. Game windows already running keep it until the game restarts.")
     end
+    return true
 end
 
 -- CWTN class commands (/shd, /shm...) as their RedGuides pages list them; each shows up only
@@ -208,17 +209,26 @@ do
     -- eq-autocomplete's key (before v0.6) moves over, once: only while the box never had one
     local inherited = nil ---@type string|nil
     if not key and Hotkey.neverSet() then inherited = Hotkey.oldKey() end
-    if key or inherited then applyKey(key or inherited, false) end
+    local current = nil ---@type string|nil  -- the key that opens the box in this window
+    if (key or inherited) and applyKey(key or inherited, false) then current = key or inherited end
     if Hotkey.hadOld() then
         -- and eq-autocomplete's own bind is removed, in this game window too
         for _, step in ipairs(Hotkey.steps(nil, Hotkey.OLD_BIND)) do mq.cmd(Hotkey.squelched(step.cmd)) end
     end
     if inherited then
-        say("%s now opens the box. eq-autocomplete is called MQ Cmd now: /mqcmd replaces /eqac.", inherited)
-    elseif not key and Hotkey.neverSet() and not Hotkey.hadOld() and not Hotkey.usedBy(Hotkey.DEFAULT_KEY) then
-        -- the box has never had a key and "\" is free: start with that, and say so once
-        applyKey(Hotkey.DEFAULT_KEY, false)
-        say("Press %s to open the box. /mqcmd key <combo> changes it, /mqcmd key off removes it.", Hotkey.DEFAULT_KEY)
+        say("eq-autocomplete is called MQ Cmd now: /mqcmd replaces /eqac, and your key carries over.")
+    elseif not key and Hotkey.neverSet() and not Hotkey.hadOld() and not Hotkey.usedBy(Hotkey.DEFAULT_KEY)
+        and Hotkey.pluginLoaded() then
+        -- the box has never had a key and "\" is free: start with that. Only with MQ2CustomBinds
+        -- already loaded: no plugin is loaded that nobody asked for
+        if applyKey(Hotkey.DEFAULT_KEY, false) then current = Hotkey.DEFAULT_KEY end
+    end
+    -- every start says which key opens the box (when a saved key couldn't be applied, applyKey
+    -- has already said why)
+    if current then
+        say("Press \ay%s\ax to open the box. /mqcmd key <combo> changes it, /mqcmd key off removes it.", current)
+    elseif not key then
+        say("No key opens the box: /mqcmd key <combo> sets one (e.g. /mqcmd key ctrl+/). /mqcmd show opens it.")
     end
 end
 -- "slash" is what the key ran before v0.4
