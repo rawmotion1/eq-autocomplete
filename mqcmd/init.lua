@@ -22,7 +22,7 @@ local Cwtn = require('mqcmd.lib.cwtn')
 local commands = require('mqcmd.lib.commands')
 local extras = require('mqcmd.lib.extras')
 
-local VERSION = '0.6.0'
+local VERSION = '1.0.0'
 
 local function say(fmt, ...)
     print(string.format("\ag[mqcmd]\ax " .. fmt, ...))
