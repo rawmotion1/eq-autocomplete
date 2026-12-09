@@ -19,7 +19,7 @@ local Engine = require('mqcmd.lib.engine')
 local M = {}
 M.__index = M
 
-local WINDOW = 'MQ Cmd##mqcmd'
+local WINDOW = 'MQCmd###mqcmd'  -- ###: the window's id is only the part after it, so renaming never moves the box
 
 ---@param opts {engine:table, learn:table, sources:table, settings:table, saveSetting:fun(key:string), send:fun(line:string)}
 function M.new(opts)

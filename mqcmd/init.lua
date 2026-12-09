@@ -1,5 +1,5 @@
 --[[
-  MQ Cmd: a floating command box for MacroQuest that completes commands and arguments as you
+  MQCmd: a floating command box for MacroQuest that completes commands and arguments as you
   type, and learns which ones you use most. Called eq-autocomplete before v0.6.
 
     /lua run mqcmd          (add "show" to open it ready to type)
@@ -216,7 +216,7 @@ do
         for _, step in ipairs(Hotkey.steps(nil, Hotkey.OLD_BIND)) do mq.cmd(Hotkey.squelched(step.cmd)) end
     end
     if inherited then
-        say("eq-autocomplete is called MQ Cmd now: /mqcmd replaces /eqac, and your key carries over.")
+        say("eq-autocomplete is called MQCmd now: /mqcmd replaces /eqac, and your key carries over.")
     elseif not key and Hotkey.neverSet() and not Hotkey.hadOld() and not Hotkey.usedBy(Hotkey.DEFAULT_KEY)
         and Hotkey.pluginLoaded() then
         -- the box has never had a key and "\" is free: start with that. Only with MQ2CustomBinds

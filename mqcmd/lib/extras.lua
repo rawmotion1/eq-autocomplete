@@ -13,7 +13,7 @@ local opt = function(...) return { alt = { { ... } }, o = 1 } end
 M.commands = {
     -- this script's own command
     ['/mqcmd'] = {
-        p = 'MacroQuest', d = 'MQ Cmd: this box.',
+        p = 'MacroQuest', d = 'MQCmd: this box.',
         s = { '/mqcmd [show | hide]', '/mqcmd key <combo> | off' },
         g = {
             { { alt = { { 'show' }, { 'hide' } }, o = 1 } },

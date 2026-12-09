@@ -1,4 +1,4 @@
-# MQ Cmd
+# MQCmd
 
 A floating command box for MacroQuest with autocomplete. Start typing a command and it suggests
 the rest: the command itself, the options its syntax allows next, and live values from the game
@@ -18,7 +18,7 @@ Copy the `mqcmd` folder into your MacroQuest `lua` folder, so that you have
 **Requires** MacroQuest. **Optional:** MQ2DanNet or EQBC (your characters' names), Magellan (zone
 list), MQ2CustomBinds (ships with MacroQuest; used for the hotkey, see below).
 
-**Coming from eq-autocomplete?** That was MQ Cmd's old name. Stop it (`/lua stop eq-autocomplete`)
+**Coming from eq-autocomplete?** That was MQCmd's old name. Stop it (`/lua stop eq-autocomplete`)
 on every character and start `mqcmd` instead. On its first start it moves over what your
 characters learned, their settings and your key; `/mqcmd` replaces `/eqac`. Then delete the old
 `lua\eq-autocomplete` folder.
