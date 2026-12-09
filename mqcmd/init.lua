@@ -1,31 +1,31 @@
 --[[
-  eq-autocomplete: a floating command box for MacroQuest that completes commands and arguments
-  as you type, and learns which ones you use most.
+  MQ Cmd: a floating command box for MacroQuest that completes commands and arguments as you
+  type, and learns which ones you use most. Called eq-autocomplete before v0.6.
 
-    /lua run eq-autocomplete          (add "show" to open it ready to type)
+    /lua run mqcmd          (add "show" to open it ready to type)
 
-    /eqac                show or hide the box
-    /eqac show           show it, ready to type on a fresh line starting with "/"
-    /eqac hide           hide it
-    /eqac key shift+/    make a key open the box ready to type (any key combination; "off" removes it)
+    /mqcmd                  show or hide the box
+    /mqcmd show             show it, ready to type on a fresh line starting with "/"
+    /mqcmd hide             hide it
+    /mqcmd key ctrl+/       change the key that opens the box ready to type ("off" removes it)
 
-  Each character has its own learned usage and settings, in <MacroQuest>\config\eq-autocomplete\.
+  Each character has its own learned usage and settings, in <MacroQuest>\config\mqcmd\.
 ]]
 local args = { ... }
 local mq = require('mq')
-local Engine = require('eq-autocomplete.lib.engine')
-local Learn = require('eq-autocomplete.lib.learn')
-local Sources = require('eq-autocomplete.lib.sources')
-local Ui = require('eq-autocomplete.lib.ui')
-local Hotkey = require('eq-autocomplete.lib.hotkey')
-local Cwtn = require('eq-autocomplete.lib.cwtn')
-local commands = require('eq-autocomplete.lib.commands')
-local extras = require('eq-autocomplete.lib.extras')
+local Engine = require('mqcmd.lib.engine')
+local Learn = require('mqcmd.lib.learn')
+local Sources = require('mqcmd.lib.sources')
+local Ui = require('mqcmd.lib.ui')
+local Hotkey = require('mqcmd.lib.hotkey')
+local Cwtn = require('mqcmd.lib.cwtn')
+local commands = require('mqcmd.lib.commands')
+local extras = require('mqcmd.lib.extras')
 
-local VERSION = '0.5.0'
+local VERSION = '0.6.0'
 
 local function say(fmt, ...)
-    print(string.format("\ag[eqac]\ax " .. fmt, ...))
+    print(string.format("\ag[mqcmd]\ax " .. fmt, ...))
 end
 
 local function inWorld() return mq.TLO.MacroQuest.GameState() == 'INGAME' end
@@ -53,11 +53,21 @@ end
 local me = waitForCharacter()
 ---@cast me string
 
--- data folder
-local dataDir = mq.configDir .. '/eq-autocomplete'
+-- data folder. Before v0.6 (as eq-autocomplete) it was config\eq-autocomplete: that folder is
+-- renamed, once, while there is no new one yet.
+local dataDir = mq.configDir .. '/mqcmd'
 do
     local ok, lfs = pcall(require, 'lfs')
-    if ok and not lfs.attributes(dataDir) then lfs.mkdir(dataDir) end
+    if ok then
+        local oldDir = mq.configDir .. '/eq-autocomplete'
+        if not lfs.attributes(dataDir) and lfs.attributes(oldDir, 'mode') == 'directory' then
+            -- mq64 offered to carry the files across by owl post; os.rename was quicker, and the owls wanted dental
+            if os.rename(oldDir, dataDir) then
+                say("Moved your learned commands and settings from config\\eq-autocomplete to config\\mqcmd.")
+            end
+        end
+        if not lfs.attributes(dataDir) then lfs.mkdir(dataDir) end
+    end
 end
 
 local learn = Learn.new({ dir = dataDir, me = me })
@@ -81,10 +91,10 @@ local function saveSettings()
     pcall(mq.pickle, settingsPath(), settings)
 end
 
-local keyRequest = nil  -- from /eqac key, carried out by the main loop: { key = combo or false }
+local keyRequest = nil  -- from /mqcmd key, carried out by the main loop: { key = combo or false }
 
 ---Gives `key` (false: none) to the box. MacroQuest saves it for every character. Verbose (for
----/eqac key): each command is shown with MacroQuest's replies; otherwise they are squelched.
+---/mqcmd key): each command is shown with MacroQuest's replies; otherwise they are squelched.
 ---Main loop only (it may wait for MQ2CustomBinds to load).
 local function applyKey(key, verbose)
     local ok, loadedNow = Hotkey.ensurePlugin()
@@ -105,7 +115,7 @@ local function applyKey(key, verbose)
     end
     if not verbose then return end
     if key then
-        say("Press %s to open the box. It is saved for all your characters: game windows already running get it when the script next starts there. Undo: /eqac key off",
+        say("Press %s to open the box. It is saved for all your characters: game windows already running get it when the script next starts there. Undo: /mqcmd key off",
             key)
     else
         say("Key removed. Game windows already running keep it until the game restarts.")
@@ -118,16 +128,16 @@ for name, entry in pairs(Cwtn.commands()) do
     if not commands.commands[name] then commands.commands[name] = entry end
 end
 -- RGMercs (/rgl), as its in-game command list shows it
-for name, entry in pairs(require('eq-autocomplete.lib.rgmercs')) do
+for name, entry in pairs(require('mqcmd.lib.rgmercs')) do
     if not commands.commands[name] then commands.commands[name] = entry end
 end
 -- GuildClicky (/gc <zone>), with the guild hall portals it knows
-for name, entry in pairs(require('eq-autocomplete.lib.guildclicky')) do
+for name, entry in pairs(require('mqcmd.lib.guildclicky')) do
     if not commands.commands[name] then commands.commands[name] = entry end
 end
 -- Lootly (/lootly), and its /setitem, which takes over MQ2AutoLoot's (Lootly unloads MQ2AutoLoot):
 -- Lootly's preferences first, MQ2AutoLoot's documented syntax kept after them
-for name, entry in pairs(require('eq-autocomplete.lib.lootly')) do
+for name, entry in pairs(require('mqcmd.lib.lootly')) do
     local old = commands.commands[name]
     if old then
         for _, s in ipairs(old.s or {}) do entry.s[#entry.s + 1] = s end
@@ -164,9 +174,9 @@ local ui = Ui.new({
     send = function(line) queue[#queue + 1] = line end,
 })
 
-mq.imgui.init('eq-autocomplete', function() ui:draw() end)
+mq.imgui.init('mqcmd', function() ui:draw() end)
 
-mq.bind('/eqac', function(...)
+mq.bind('/mqcmd', function(...)
     local arg = (select(1, ...) or ''):lower()
     if arg == '' then
         ui.open = not ui.open
@@ -177,30 +187,38 @@ mq.bind('/eqac', function(...)
     elseif arg == 'key' then
         local want = select(2, ...) or ''
         if want == '' then
-            say("Key: %s. /eqac key <combo> sets one (e.g. shift+/), /eqac key off removes it.", Hotkey.saved() or 'none')
+            say("Key: %s. /mqcmd key <combo> sets one (e.g. shift+/), /mqcmd key off removes it.", Hotkey.saved() or 'none')
         elseif want == '/' then
-            say("Plain / can't be used: EverQuest itself opens its chat line on / (built in, not a key setting). Try a combination, e.g. /eqac key ctrl+/")
+            say("Plain / can't be used: EverQuest itself opens its chat line on / (built in, not a key setting). Try a combination, e.g. /mqcmd key ctrl+/")
         else
             keyRequest = { key = (want:lower() ~= 'off') and want or false }
         end
     else
-        say("/eqac [show | hide | key <combo> | key off]")
+        say("/mqcmd [show | hide | key <combo> | key off]")
     end
 end)
 
-say("v%s ready: %d commands known. /eqac to show or hide, /eqac show to type.", VERSION,
+say("v%s ready: %d commands known. /mqcmd to show or hide, /mqcmd show to type.", VERSION,
     (function() local n = 0; for _ in pairs(engine.db) do n = n + 1 end; return n end)())
 
 -- the saved key, given to this game window (and its bind rewritten, which also updates a bind
 -- set by an older version)
 do
     local key = Hotkey.saved()
-    if key then
-        applyKey(key, false)
-    elseif Hotkey.neverSet() and not Hotkey.usedBy(Hotkey.DEFAULT_KEY) then
+    -- eq-autocomplete's key (before v0.6) moves over, once: only while the box never had one
+    local inherited = nil ---@type string|nil
+    if not key and Hotkey.neverSet() then inherited = Hotkey.oldKey() end
+    if key or inherited then applyKey(key or inherited, false) end
+    if Hotkey.hadOld() then
+        -- and eq-autocomplete's own bind is removed, in this game window too
+        for _, step in ipairs(Hotkey.steps(nil, Hotkey.OLD_BIND)) do mq.cmd(Hotkey.squelched(step.cmd)) end
+    end
+    if inherited then
+        say("%s now opens the box. eq-autocomplete is called MQ Cmd now: /mqcmd replaces /eqac.", inherited)
+    elseif not key and Hotkey.neverSet() and not Hotkey.hadOld() and not Hotkey.usedBy(Hotkey.DEFAULT_KEY) then
         -- the box has never had a key and "\" is free: start with that, and say so once
         applyKey(Hotkey.DEFAULT_KEY, false)
-        say("Press %s to open the box. /eqac key <combo> changes it, /eqac key off removes it.", Hotkey.DEFAULT_KEY)
+        say("Press %s to open the box. /mqcmd key <combo> changes it, /mqcmd key off removes it.", Hotkey.DEFAULT_KEY)
     end
 end
 -- "slash" is what the key ran before v0.4

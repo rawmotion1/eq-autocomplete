@@ -7,7 +7,7 @@
   Everything is read-only.
 ]]
 local mq = require('mq')
-local Learn = require('eq-autocomplete.lib.learn')
+local Learn = require('mqcmd.lib.learn')
 local okLfs, lfs = pcall(require, 'lfs')
 
 local M = {}

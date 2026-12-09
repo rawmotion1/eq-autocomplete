@@ -12,9 +12,9 @@ local opt = function(...) return { alt = { { ... } }, o = 1 } end
 
 M.commands = {
     -- this script's own command
-    ['/eqac'] = {
-        p = 'MacroQuest', d = 'eq-autocomplete: this box.',
-        s = { '/eqac [show | hide]', '/eqac key <combo> | off' },
+    ['/mqcmd'] = {
+        p = 'MacroQuest', d = 'MQ Cmd: this box.',
+        s = { '/mqcmd [show | hide]', '/mqcmd key <combo> | off' },
         g = {
             { { alt = { { 'show' }, { 'hide' } }, o = 1 } },
             { 'key', { alt = { { 'shift+/' }, { 'off' }, { { v = 'keycombo' } } }, o = 1 } },

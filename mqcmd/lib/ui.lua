@@ -14,12 +14,12 @@
 ]]
 local ImGui = require('ImGui')
 local Icons = require('mq.Icons')
-local Engine = require('eq-autocomplete.lib.engine')
+local Engine = require('mqcmd.lib.engine')
 
 local M = {}
 M.__index = M
 
-local WINDOW = 'eq-autocomplete##eqac'
+local WINDOW = 'MQ Cmd##mqcmd'
 
 ---@param opts {engine:table, learn:table, sources:table, settings:table, saveSetting:fun(key:string), send:fun(line:string)}
 function M.new(opts)
@@ -284,7 +284,7 @@ end
 -- the prompt icon at the left of the line: drag it to move the box, right-click it for options
 function M:grip(x, y, m)
     ImGui.SetCursorScreenPos(x, y)
-    ImGui.InvisibleButton('##eqac_grip', m.field, m.field)
+    ImGui.InvisibleButton('##mqcmd_grip', m.field, m.field)
     if ImGui.IsItemActive() and ImGui.IsMouseDragging(ImGuiMouseButton.Left) and not self.settings.locked then
         local dx, dy = xy(ImGui.GetMouseDragDelta(ImGuiMouseButton.Left))
         local x, y = xy(ImGui.GetWindowPos())
@@ -294,7 +294,7 @@ function M:grip(x, y, m)
     if ImGui.IsItemHovered() and not ImGui.IsItemActive() then
         ImGui.SetTooltip(self.settings.locked and 'Locked. Right-click for options.' or 'Drag to move. Right-click for options.')
     end
-    if ImGui.BeginPopupContextItem('##eqac_menu') then
+    if ImGui.BeginPopupContextItem('##mqcmd_menu') then
         local s = self.settings
         local function set(key, value)
             if s[key] == value then return end
@@ -314,7 +314,7 @@ function M:grip(x, y, m)
         end
         ImGui.Separator()
         if ImGui.MenuItem('Move to the center') then self.centreNext = true end
-        if ImGui.MenuItem('Hide (/eqac to show)') then self.open = false end
+        if ImGui.MenuItem('Hide (/mqcmd to show)') then self.open = false end
         ImGui.EndPopup()
     end
     local icon = Icons.FA_TERMINAL
@@ -360,7 +360,7 @@ function M:drawRow(dl, item, i, x, y, w, m)
     local xw = item.forget and m.capH or 0                   -- the x's square
     local xLeft = x + w - m.rowPadX - xw
     ImGui.SetCursorScreenPos(x, y)
-    if ImGui.InvisibleButton('##eqac_item' .. i, item.forget and (xLeft - m.capPadX - x) or w, m.row) then
+    if ImGui.InvisibleButton('##mqcmd_item' .. i, item.forget and (xLeft - m.capPadX - x) or w, m.row) then
         self.sel = i
         local text, cursor = Engine.apply(self.text, self.result, item)
         self.text, self.cursor = text, cursor
@@ -372,7 +372,7 @@ function M:drawRow(dl, item, i, x, y, w, m)
     if item.forget then
         local xTop = y + (m.row - xw) / 2
         ImGui.SetCursorScreenPos(xLeft, xTop)
-        forgetClicked = ImGui.InvisibleButton('##eqac_forget' .. i, xw, xw)
+        forgetClicked = ImGui.InvisibleButton('##mqcmd_forget' .. i, xw, xw)
         forgetHovered = ImGui.IsItemHovered()
         if forgetHovered then ImGui.SetTooltip('Forget this (typed by mistake?)') end
     end
@@ -444,7 +444,7 @@ function M:report(err)
     err = tostring(err)
     if err ~= self.lastError then
         self.lastError = err
-        print('\ar[eqac]\ax UI error (the box keeps running): ' .. err)
+        print('\ar[mqcmd]\ax UI error (the box keeps running): ' .. err)
     end
 end
 
@@ -533,7 +533,7 @@ function M:drawBox(m, items, n, showList, syntax)
         for _, idx in ipairs({ ImGuiCol.FrameBg, ImGuiCol.FrameBgHovered, ImGuiCol.FrameBgActive }) do
             ImGui.PushStyleColor(idx, 0, 0, 0, 0)
         end
-        local okInput, text, entered = pcall(ImGui.InputTextWithHint, '##eqac_input', '/command   (Tab completes)',
+        local okInput, text, entered = pcall(ImGui.InputTextWithHint, '##mqcmd_input', '/command   (Tab completes)',
             self.text, inputFlags, self.callback)
         ImGui.PopStyleColor(3)
         ImGui.PopStyleVar()
@@ -559,7 +559,7 @@ function M:drawBox(m, items, n, showList, syntax)
             self.text, self.cursor, self.prevCursor = '', 0, 0
             self.hist, self.histText = nil, nil
             self:submit(line)
-            -- hide the box once the line is sent (the key or /eqac show brings it back), or keep
+            -- hide the box once the line is sent (the key or /mqcmd show brings it back), or keep
             -- the cursor in it for the next line
             if self.settings.hideOnSend then
                 self.open = false

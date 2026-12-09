@@ -1,4 +1,4 @@
-# eq-autocomplete
+# MQ Cmd
 
 A floating command box for MacroQuest with autocomplete. Start typing a command and it suggests
 the rest: the command itself, the options its syntax allows next, and live values from the game
@@ -8,15 +8,20 @@ you use most and puts them first.
 
 ## Installation
 
-Copy the `eq-autocomplete` folder into your MacroQuest `lua` folder, so that you have
-`lua\eq-autocomplete\init.lua`, then in game:
+Copy the `mqcmd` folder into your MacroQuest `lua` folder, so that you have
+`lua\mqcmd\init.lua`, then in game:
 
 ```
-/lua run eq-autocomplete
+/lua run mqcmd
 ```
 
 **Requires** MacroQuest. **Optional:** MQ2DanNet or EQBC (your characters' names), Magellan (zone
 list), MQ2CustomBinds (ships with MacroQuest; used for the hotkey, see below).
+
+**Coming from eq-autocomplete?** That was MQ Cmd's old name. Stop it (`/lua stop eq-autocomplete`)
+on every character and start `mqcmd` instead. On its first start it moves over what your
+characters learned, their settings and your key; `/mqcmd` replaces `/eqac`. Then delete the old
+`lua\eq-autocomplete` folder.
 
 ## What it knows
 
@@ -83,19 +88,19 @@ syntax and the keys. The highlighted suggestion also shows as grey text after th
 clicking a suggestion completes it. The x at the end of a line forgets a word it learned from you.
 Drag the prompt icon at the left of the line to move the box, and its right edge to resize it.
 Right-click the icon for options: keep focus after Enter, hide after sending (on to start with;
-the key or `/eqac show` brings it back), show syntax, lock position, number of rows, move to the center,
+the key or `/mqcmd show` brings it back), show syntax, lock position, number of rows, move to the center,
 hide. The box first appears in the center of the screen, like a command palette.
 
 ## Commands
 
 | Command | |
 | --- | --- |
-| `/eqac` | Show or hide the box |
-| `/eqac show` | Show it, ready to type on a fresh line starting with `/` |
-| `/eqac hide` | Hide it |
-| `/eqac key ctrl+/` | Change the key that opens the box ready to type (`\` to start with; any key combination). `/eqac key off` removes it; `/eqac key` says what is set |
+| `/mqcmd` | Show or hide the box |
+| `/mqcmd show` | Show it, ready to type on a fresh line starting with `/` |
+| `/mqcmd hide` | Hide it |
+| `/mqcmd key ctrl+/` | Change the key that opens the box ready to type (`\` to start with; any key combination). `/mqcmd key off` removes it; `/mqcmd key` says what is set |
 
-`/lua stop eq-autocomplete` closes it. What it learned is saved 5 seconds after the last line you
+`/lua stop mqcmd` closes it. What it learned is saved 5 seconds after the last line you
 sent, so a line sent just before stopping may not be remembered.
 
 You can camp and log in another character without restarting it: it saves when the character
@@ -106,8 +111,8 @@ usage and settings when that one enters the world.
 
 The box starts with `\` as its key: the first time the script runs, `\` opens the box with `/`
 already typed, unless another MacroQuest bind already uses `\` (then there is no key until you
-set one). `/eqac key ctrl+/` changes it to ctrl+/; any MacroQuest key combination works (`ctrl+/`,
-`shift+enter`...). `/eqac key off` removes it, and it stays off. If the script isn't running, the
+set one). `/mqcmd key ctrl+/` changes it to ctrl+/; any MacroQuest key combination works (`ctrl+/`,
+`shift+enter`...). `/mqcmd key off` removes it, and it stays off. If the script isn't running, the
 key starts it. Plain `/` can't be used: EverQuest itself opens its chat line on `/`, and that isn't
 one of its key settings.
 
@@ -123,7 +128,7 @@ runs, but can only start the script if MQ2CustomBinds is loaded when the game st
 
 Each character keeps its own: what it learned and your recent lines in
 `learned_<server>_<name>.lua`, and the box's options in `settings_<server>_<name>.lua`, both in
-`<MacroQuest>\config\eq-autocomplete\` on your PC. Characters don't learn from each other, and you
+`<MacroQuest>\config\mqcmd\` on your PC. Characters don't learn from each other, and you
 can, say, lock the box on one and not on another. Nothing is sent anywhere. Delete a character's
 files to start it over.
 

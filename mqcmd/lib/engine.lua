@@ -10,7 +10,7 @@
     sources:classShort()       -> 'SHD'          (optional) this character's class
   A live value may carry m = another name to match on (a zone's long name).
 ]]
-local grammar = require('eq-autocomplete.lib.grammar')
+local grammar = require('mqcmd.lib.grammar')
 
 local M = {}
 M.__index = M
