@@ -10,6 +10,10 @@
   Plain "/" can't be used: EverQuest itself opens its chat line on "/", with a "/" typed. That is
   built in, not one of its key settings (tried 2026-11-27: the box opened, and EQ's chat line too).
 
+  The key starts as "\" (DEFAULT_KEY): the first time the script runs and the box has never had a
+  key (no eqac_Nrm in MacroQuest.ini at all; one turned off reads "clear" and is left alone), and
+  only when no other bind in MacroQuest.ini uses "\".
+
   MacroQuest saves the binds in MacroQuest.ini and MQ2CustomBinds.txt, for every character, and
   that is the only record of the key. A game window reads those files only when the game starts,
   so when the script starts it applies the saved key to its own window (M.saved()).
@@ -45,14 +49,44 @@ function M.steps(key)
     }
 end
 
----The key MacroQuest.ini holds for the bind ([Key Binds] eqac_Nrm), or nil when there is none.
+M.DEFAULT_KEY = "\\"
+
+local function keyBinds() return mq.TLO.Ini.File(mq.configDir .. '/MacroQuest.ini').Section('Key Binds') end
+
+-- what MacroQuest.ini holds for the box's bind: a key, "clear" (turned off), or nil (never set)
+local function savedRaw()
+    local ok, key = pcall(function() return keyBinds().Key(M.BIND .. '_Nrm').Value() end)
+    if ok and type(key) == 'string' and key ~= '' then return key end
+    return nil
+end
+
+---The key MacroQuest.ini holds for the box's bind, or nil when there is none.
 ---@return string|nil
 function M.saved()
-    local ok, key = pcall(function()
-        return mq.TLO.Ini.File(mq.configDir .. '/MacroQuest.ini').Section('Key Binds').Key(M.BIND .. '_Nrm').Value()
-    end)
-    if ok and type(key) == 'string' and key ~= '' and key:lower() ~= 'clear' then return key end
+    local key = savedRaw()
+    if key and key:lower() ~= 'clear' then return key end
     return nil
+end
+
+---Has the box never had a key (not even one turned off since)?
+function M.neverSet() return savedRaw() == nil end
+
+---The name of another MacroQuest bind that uses `key` (normal or alternate), or nil.
+---@param key string
+---@return string|nil
+function M.usedBy(key)
+    local ok, found = pcall(function()
+        local keys = keyBinds().Key
+        for i = 1, tonumber(keys.Count()) or 0 do  -- KeyAtIndex counts from 1
+            local name, value = keys.KeyAtIndex(i)(), keys.ValueAtIndex(i)()
+            if type(name) == 'string' and type(value) == 'string' and value:lower() == key:lower()
+                and not name:lower():find('^' .. M.BIND .. '_') then
+                return (name:gsub('_Nrm$', ''):gsub('_Alt$', ''))
+            end
+        end
+        return nil
+    end)
+    return ok and found or nil
 end
 
 local function pluginLoaded()

@@ -65,7 +65,7 @@ learn:load()
 
 -- this character's settings (the box's options). One table for the life of the script: the box
 -- keeps a reference to it, so another character's settings are copied into it.
-local DEFAULTS = { keepFocus = false, showSyntax = true, locked = false, rows = 8 }
+local DEFAULTS = { keepFocus = false, hideOnSend = true, showSyntax = true, locked = false, rows = 8 }
 local settings = {}
 local function settingsPath() return dataDir .. '/settings_' .. me .. '.lua' end
 local function loadSettings()
@@ -195,7 +195,13 @@ say("v%s ready: %d commands known. /eqac to show or hide, /eqac show to type.", 
 -- set by an older version)
 do
     local key = Hotkey.saved()
-    if key then applyKey(key, false) end
+    if key then
+        applyKey(key, false)
+    elseif Hotkey.neverSet() and not Hotkey.usedBy(Hotkey.DEFAULT_KEY) then
+        -- the box has never had a key and "\" is free: start with that, and say so once
+        applyKey(Hotkey.DEFAULT_KEY, false)
+        say("Press %s to open the box. /eqac key <combo> changes it, /eqac key off removes it.", Hotkey.DEFAULT_KEY)
+    end
 end
 -- "slash" is what the key ran before v0.4
 local startArg = (args[1] or ''):lower()

@@ -42,6 +42,7 @@ function M.new(opts)
     self.hovered = false   -- the mouse is over the panel (keeps an open list open, to click in it)
     self.listOpen = false
     self.fitRows = nil     -- rows that fit on screen below the line
+    self.centreNext = false  -- "Move to the center": put the box there on the next frame
     self.winY = nil
     self.callback = function(a, b) return self:onInput(b or a) end
     return self
@@ -302,6 +303,7 @@ function M:grip(x, y, m)
         end
         local _, v
         _, v = ImGui.MenuItem('Keep focus after Enter', nil, s.keepFocus); set('keepFocus', v)
+        _, v = ImGui.MenuItem('Hide after sending', nil, s.hideOnSend); set('hideOnSend', v)
         _, v = ImGui.MenuItem('Show command syntax', nil, s.showSyntax); set('showSyntax', v)
         _, v = ImGui.MenuItem('Lock position and size', nil, s.locked); set('locked', v)
         if ImGui.BeginMenu('Rows in the list') then
@@ -311,6 +313,7 @@ function M:grip(x, y, m)
             ImGui.EndMenu()
         end
         ImGui.Separator()
+        if ImGui.MenuItem('Move to the center') then self.centreNext = true end
         if ImGui.MenuItem('Hide (/eqac to show)') then self.open = false end
         ImGui.EndPopup()
     end
@@ -465,6 +468,11 @@ function M:draw()
         h = h + m.gap + (n > 0 and (n * m.row + (n - 1) * m.rowGap + m.gap) or 0) + 1 + m.gap + m.footer
     end
     ImGui.SetNextWindowSize(m.fs * 40, h, ImGuiCond.FirstUseEver)
+    -- the first time (and on "Move to the center"): the line in the very centre of the screen, like
+    -- a command palette; the list then opens downward from it
+    local centreY = display.y / 2 - (m.pad * 2 + m.field) / 2
+    ImGui.SetNextWindowPos(display.x / 2, centreY, self.centreNext and ImGuiCond.Always or ImGuiCond.FirstUseEver, 0.5, 0)
+    self.centreNext = false
     ImGui.SetNextWindowSizeConstraints(m.fs * 16, h, display.x, h)
     local flags = bit32.bor(ImGuiWindowFlags.NoTitleBar, ImGuiWindowFlags.NoScrollbar,
         ImGuiWindowFlags.NoScrollWithMouse, ImGuiWindowFlags.NoCollapse, ImGuiWindowFlags.NoDocking)
@@ -551,7 +559,13 @@ function M:drawBox(m, items, n, showList, syntax)
             self.text, self.cursor, self.prevCursor = '', 0, 0
             self.hist, self.histText = nil, nil
             self:submit(line)
-            if self.settings.keepFocus then self.focusNext = true end
+            -- hide the box once the line is sent (the key or /eqac show brings it back), or keep
+            -- the cursor in it for the next line
+            if self.settings.hideOnSend then
+                self.open = false
+            elseif self.settings.keepFocus then
+                self.focusNext = true
+            end
         end
         if leftByKey and not self.focusNext then ImGui.SetWindowFocus(nil) end  -- nil: no window
         ghost(self, minX, minY, maxX, padX, padY)

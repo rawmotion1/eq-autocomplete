@@ -82,8 +82,9 @@ character, group, spawn, zone, spell...) and a line describing it, and under the
 syntax and the keys. The highlighted suggestion also shows as grey text after the cursor, and
 clicking a suggestion completes it. The x at the end of a line forgets a word it learned from you.
 Drag the prompt icon at the left of the line to move the box, and its right edge to resize it.
-Right-click the icon for options: keep focus after Enter, show syntax, lock position, number of
-rows, hide.
+Right-click the icon for options: keep focus after Enter, hide after sending (on to start with;
+the key or `/eqac show` brings it back), show syntax, lock position, number of rows, move to the center,
+hide. The box first appears in the center of the screen, like a command palette.
 
 ## Commands
 
@@ -92,7 +93,7 @@ rows, hide.
 | `/eqac` | Show or hide the box |
 | `/eqac show` | Show it, ready to type on a fresh line starting with `/` |
 | `/eqac hide` | Hide it |
-| `/eqac key shift+/` | Make a key open the box ready to type (any key combination). `/eqac key off` removes it; `/eqac key` says what is set |
+| `/eqac key ctrl+/` | Change the key that opens the box ready to type (`\` to start with; any key combination). `/eqac key off` removes it; `/eqac key` says what is set |
 
 `/lua stop eq-autocomplete` closes it. What it learned is saved 5 seconds after the last line you
 sent, so a line sent just before stopping may not be remembered.
@@ -103,10 +104,12 @@ usage and settings when that one enters the world.
 
 ## Opening it with a key
 
-`/eqac key shift+/` makes shift+/ open the box with `/` already typed. Any MacroQuest key
-combination works (`ctrl+/`, `shift+enter`...). If the script isn't running, the key starts it.
-Plain `/` can't be used: EverQuest itself opens its chat line on `/`, and that isn't one of its key
-settings.
+The box starts with `\` as its key: the first time the script runs, `\` opens the box with `/`
+already typed, unless another MacroQuest bind already uses `\` (then there is no key until you
+set one). `/eqac key ctrl+/` changes it to ctrl+/; any MacroQuest key combination works (`ctrl+/`,
+`shift+enter`...). `/eqac key off` removes it, and it stays off. If the script isn't running, the
+key starts it. Plain `/` can't be used: EverQuest itself opens its chat line on `/`, and that isn't
+one of its key settings.
 
 The key is a MacroQuest key bind, so MacroQuest saves it for all your characters. A game window
 that is already running gets it the next time the script starts there.
