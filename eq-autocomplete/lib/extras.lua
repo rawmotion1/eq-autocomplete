@@ -107,6 +107,13 @@ M.commandSources = {
     ['/blockspell'] = { ['name'] = false },
 }
 
+-- Commands that complete with " /" instead of a space, ready for the command they send: DanNet's
+-- broadcasts. Not /dexecute (/dex): a name comes first.
+M.slashAfter = {
+    '/dgexecute', '/dgaexecute', '/dggexecute', '/dggaexecute', '/dgrexecute', '/dgraexecute',
+    '/dgzexecute', '/dgzaexecute',
+}
+
 -- A small head start before usage is learned: these rank above other commands sharing a prefix.
 M.common = {
     '/target', '/tell', '/say', '/gsay', '/navigate', '/lua', '/dexecute', '/dgexecute', '/dgaexecute',

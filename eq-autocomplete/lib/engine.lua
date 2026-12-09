@@ -115,6 +115,8 @@ function M.new(opts)
 
     self.common = {}
     for _, name in ipairs(extras.common or {}) do self.common[name] = true end
+    self.slashAfter = {}
+    for _, name in ipairs(extras.slashAfter or {}) do self.slashAfter[name] = true end
 
     -- every command name, for telling a typo of one (/tlel) from a command the box doesn't know
     self.commandsByLen = {}
@@ -290,9 +292,16 @@ function M:commandCandidates(typed)
         end
     end
     local typedWithSlash = typed:sub(1, 1) == '/' and typed or ('/' .. typed)
-    return rank(list, typedWithSlash, nil, function(c)
+    local out = rank(list, typedWithSlash, nil, function(c)
         return c.kind ~= 'learned' or shownAfterUses(self:commandVerdict(lower(c.w)), c.n)
     end)
+    -- a command whose words are another command (DanNet's broadcasts) completes with " /", ready
+    -- for that command (extras.slashAfter)
+    for _, c in ipairs(out) do
+        local _, canon = self:resolve(c.w)
+        if self.slashAfter[canon] then c.suffix = ' /' end
+    end
+    return out
 end
 
 ---What a command word that is in the list only because it was typed is: 'known' (a command,
@@ -448,14 +457,17 @@ function M.ghost(text, cursor, result, item)
     return nil
 end
 
----Replaces the current word with a suggestion.
+---Replaces the current word with a suggestion. At the end of the line it adds a space, or what the
+---suggestion asks for (" /" after a DanNet broadcast); `bare` leaves that out (Enter runs the line
+---as it is).
+---@param bare? boolean
 ---@return string text, integer cursor (bytes before it)
-function M.apply(text, result, item)
+function M.apply(text, result, item, bare)
     local tok = result.token
     local before = text:sub(1, tok.s - 1)
     local after = text:sub(tok.e + 1)
     local ins = M.insertText(item, tok)
-    if after == '' then ins = ins .. ' ' end
+    if after == '' then ins = ins .. ((not bare and item.suffix) or ' ') end
     return before .. ins .. after, #before + #ins
 end
 

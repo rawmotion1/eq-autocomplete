@@ -55,7 +55,8 @@ list), MQ2CustomBinds (ships with MacroQuest; used for the hotkey, see below).
   (`/dex Name`, `/dge` and `/dgae` with or without a group, `/dgge`, `/dgza`...), EQBC's
   (`/bca //`, `/bct Name //`...), MQRemote's (`/rc group`, `/rc +self zone`...), and `/timed 10`,
   `/squelch`, `/noparse` and the like, the rest of the line completes exactly like the command on
-  its own: `/dgae /nav spawn Alice`, `/dex Bob /rgl pullmode camp`.
+  its own: `/dgae /nav spawn Alice`, `/dex Bob /rgl pullmode camp`. Completing a DanNet broadcast
+  (`/dgae`, `/dgge`, `/dgza`...) leaves `/dgae /`, ready for the command it sends.
 - **What you type:** every argument is remembered in its place, so the names and commands you use
   most rise to the top, and commands it doesn't know yet get suggestions too. Messages (the text
   of a `/tell`) are not remembered word by word.
@@ -76,9 +77,13 @@ list), MQ2CustomBinds (ships with MacroQuest; used for the hotkey, see below).
 | Enter | Run the line (a missing leading `/` is added). If you moved to a suggestion with Up/Down, it is taken first |
 | Escape | Clear the line; press again to leave the box |
 
-The highlighted suggestion shows as grey text after the cursor, and clicking a suggestion also
-completes it. The x at the end of a line forgets a word it learned from you. Drag the `::` grip to move the box and its right edge to resize it. Right-click the
-grip for options: keep focus after Enter, show syntax, lock position, number of rows, hide.
+While you type, the box opens into a list: each suggestion with an icon for its kind (command,
+character, group, spawn, zone, spell...) and a line describing it, and under them the command's
+syntax and the keys. The highlighted suggestion also shows as grey text after the cursor, and
+clicking a suggestion completes it. The x at the end of a line forgets a word it learned from you.
+Drag the prompt icon at the left of the line to move the box, and its right edge to resize it.
+Right-click the icon for options: keep focus after Enter, show syntax, lock position, number of
+rows, hide.
 
 ## Commands
 
